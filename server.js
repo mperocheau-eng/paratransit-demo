@@ -1,0 +1,409 @@
+"use strict";
+
+const express = require("express");
+const Database = require("better-sqlite3");
+const crypto = require("crypto");
+const path = require("path");
+
+const app = express();
+const db = new Database(process.env.DB_PATH || "./demo.db");
+
+const AGENT_KEY = process.env.AGENT_API_KEY;
+const BOT_KEY = process.env.BOT_API_KEY;
+
+if (!AGENT_KEY || !BOT_KEY) {
+  throw new Error(
+    "Set both AGENT_API_KEY and BOT_API_KEY before starting the app."
+  );
+}
+
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS customers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    passenger_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS trips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT NOT NULL UNIQUE,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    pickup_address TEXT NOT NULL,
+    destination_address TEXT NOT NULL,
+    pickup_date TEXT NOT NULL,
+    pickup_time TEXT NOT NULL,
+    return_details TEXT NOT NULL DEFAULT '',
+    accessibility_notes TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+const customerCount = db.prepare(
+  "SELECT COUNT(*) AS count FROM customers"
+).get().count;
+
+if (customerCount === 0) {
+  const insert = db.prepare(`
+    INSERT INTO customers (passenger_id, name, phone)
+    VALUES (?, ?, ?)
+  `);
+
+  db.transaction(() => {
+    insert.run("DEMO-001", "Alex Tremblay", "2025550101");
+    insert.run("DEMO-002", "Sam Martin", "2025550102");
+    insert.run("DEMO-003", "Camille Roy", "2025550103");
+  })();
+}
+
+app.disable("x-powered-by");
+app.use(express.json({ limit: "64kb" }));
+app.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
+function keyMatches(provided, expected) {
+  const a = Buffer.from(provided || "");
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function auth(allowedKeys) {
+  return (req, res, next) => {
+    const header = req.get("Authorization") || "";
+    const match = header.match(/^Bearer (.+)$/);
+
+    if (!match || !allowedKeys.some(key => keyMatches(match[1], key))) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    next();
+  };
+}
+
+const agentAuth = auth([AGENT_KEY]);
+const botOrAgentAuth = auth([BOT_KEY, AGENT_KEY]);
+
+function text(value, field, required = true, max = 500) {
+  if (value === undefined || value === null || value === "") {
+    if (required) throw new Error(`${field} is required`);
+    return "";
+  }
+
+  if (typeof value !== "string") {
+    throw new Error(`${field} must be a string`);
+  }
+
+  const result = value.trim();
+
+  if (required && !result) throw new Error(`${field} is required`);
+  if (result.length > max) throw new Error(`${field} is too long`);
+
+  return result;
+}
+
+function passengerId(value) {
+  return text(value, "passengerId", true, 60).toUpperCase();
+}
+
+function phone(value) {
+  const raw = text(value, "phone", true, 40);
+
+  if (!/^[+\d\s().-]+$/.test(raw)) {
+    throw new Error("phone contains invalid characters");
+  }
+
+  const digits = raw.replace(/\D/g, "");
+
+  if (digits.length < 7 || digits.length > 15) {
+    throw new Error("phone must contain 7–15 digits");
+  }
+
+  return digits;
+}
+
+function customerValues(data) {
+  return {
+    passengerId: passengerId(data.passengerId),
+    name: text(data.name, "name", true, 120),
+    phone: phone(data.phone)
+  };
+}
+
+function tripValues(data) {
+  const result = {
+    pickupAddress: text(data.pickupAddress, "pickupAddress"),
+    destinationAddress: text(data.destinationAddress, "destinationAddress"),
+    pickupDate: text(data.pickupDate, "pickupDate", true, 10),
+    pickupTime: text(data.pickupTime, "pickupTime", true, 5),
+    returnDetails: text(data.returnDetails, "returnDetails", false),
+    accessibilityNotes: text(
+      data.accessibilityNotes,
+      "accessibilityNotes",
+      false
+    )
+  };
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(result.pickupDate)) {
+    throw new Error("pickupDate must use YYYY-MM-DD");
+  }
+
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(result.pickupTime)) {
+    throw new Error("pickupTime must use HH:MM");
+  }
+
+  return result;
+}
+
+function findCustomerById(id) {
+  return db.prepare("SELECT * FROM customers WHERE id = ?").get(id);
+}
+
+function customerResponse(customer) {
+  if (!customer) return null;
+
+  return {
+    id: customer.id,
+    passengerId: customer.passenger_id,
+    name: customer.name,
+    phone: customer.phone,
+    createdAt: customer.created_at
+  };
+}
+
+function tripResponse(trip) {
+  return {
+    id: trip.id,
+    eventId: trip.event_id,
+    customerId: trip.customer_id,
+    pickupAddress: trip.pickup_address,
+    destinationAddress: trip.destination_address,
+    pickupDate: trip.pickup_date,
+    pickupTime: trip.pickup_time,
+    returnDetails: trip.return_details,
+    accessibilityNotes: trip.accessibility_notes,
+    status: trip.status,
+    createdAt: trip.created_at
+  };
+}
+
+function tripsForCustomer(customerId) {
+  return db.prepare(`
+    SELECT * FROM trips
+    WHERE customer_id = ?
+    ORDER BY id DESC
+  `).all(customerId).map(tripResponse);
+}
+
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+// Agent or bot: look up one passenger using passengerId OR phone.
+app.get("/api/customers", botOrAgentAuth, (req, res) => {
+  try {
+    const { passengerId: rawId, phone: rawPhone } = req.query;
+
+    if ((!rawId && !rawPhone) || (rawId && rawPhone)) {
+      return res.status(400).json({
+        error: "Provide exactly one query parameter: passengerId or phone"
+      });
+    }
+
+    const customer = rawId
+      ? db.prepare("SELECT * FROM customers WHERE passenger_id = ?")
+          .get(passengerId(rawId))
+      : db.prepare("SELECT * FROM customers WHERE phone = ?")
+          .get(phone(rawPhone));
+
+    if (!customer) {
+      return res.status(404).json({ error: "Customer not found" });
+    }
+
+    res.json({
+      customer: customerResponse(customer),
+      trips: tripsForCustomer(customer.id)
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Agent: create a passenger.
+app.post("/api/customers", agentAuth, (req, res) => {
+  try {
+    const c = customerValues(req.body);
+
+    const result = db.prepare(`
+      INSERT INTO customers (passenger_id, name, phone)
+      VALUES (?, ?, ?)
+    `).run(c.passengerId, c.name, c.phone);
+
+    res.status(201).json({
+      customer: customerResponse(findCustomerById(result.lastInsertRowid))
+    });
+  } catch (error) {
+    if (error.code && error.code.startsWith("SQLITE_CONSTRAINT")) {
+      return res.status(409).json({
+        error: "Passenger ID or phone number already exists"
+      });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Agent: replace passenger details.
+app.put("/api/customers/:id", agentAuth, (req, res) => {
+  try {
+    if (!findCustomerById(req.params.id)) {
+      return res.status(404).json({ error: "Customer not found" });
+    }
+
+    const c = customerValues(req.body);
+
+    db.prepare(`
+      UPDATE customers
+      SET passenger_id = ?, name = ?, phone = ?
+      WHERE id = ?
+    `).run(c.passengerId, c.name, c.phone, req.params.id);
+
+    res.json({
+      customer: customerResponse(findCustomerById(req.params.id))
+    });
+  } catch (error) {
+    if (error.code && error.code.startsWith("SQLITE_CONSTRAINT")) {
+      return res.status(409).json({
+        error: "Passenger ID or phone number already exists"
+      });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Infinity: create a ride request for an existing passenger.
+// Reusing an eventId returns the original request, avoiding duplicate retries.
+app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
+  try {
+    const eventId = text(req.body.eventId, "eventId", true, 120);
+
+    const existing = db.prepare(
+      "SELECT * FROM trips WHERE event_id = ?"
+    ).get(eventId);
+
+    if (existing) {
+      return res.json({
+        duplicate: true,
+        trip: tripResponse(existing)
+      });
+    }
+
+    const id = passengerId(req.body.passengerId);
+    const customer = db.prepare(
+      "SELECT * FROM customers WHERE passenger_id = ?"
+    ).get(id);
+
+    if (!customer) {
+      return res.status(404).json({
+        error: "Passenger not found. Create the passenger first."
+      });
+    }
+
+    const t = tripValues(req.body.trip || {});
+
+    const result = db.prepare(`
+      INSERT INTO trips (
+        event_id, customer_id, pickup_address, destination_address,
+        pickup_date, pickup_time, return_details, accessibility_notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      eventId,
+      customer.id,
+      t.pickupAddress,
+      t.destinationAddress,
+      t.pickupDate,
+      t.pickupTime,
+      t.returnDetails,
+      t.accessibilityNotes
+    );
+
+    const trip = db.prepare(
+      "SELECT * FROM trips WHERE id = ?"
+    ).get(result.lastInsertRowid);
+
+    res.status(201).json({
+      duplicate: false,
+      trip: tripResponse(trip)
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Agent: replace ride details and update internal review status.
+app.put("/api/trips/:id", agentAuth, (req, res) => {
+  try {
+    const existing = db.prepare(
+      "SELECT * FROM trips WHERE id = ?"
+    ).get(req.params.id);
+
+    if (!existing) {
+      return res.status(404).json({ error: "Trip not found" });
+    }
+
+    const t = tripValues(req.body);
+    const status = text(req.body.status, "status", true, 20);
+
+    if (!["new", "in_review", "closed"].includes(status)) {
+      throw new Error("status must be new, in_review, or closed");
+    }
+
+    db.prepare(`
+      UPDATE trips SET
+        pickup_address = ?,
+        destination_address = ?,
+        pickup_date = ?,
+        pickup_time = ?,
+        return_details = ?,
+        accessibility_notes = ?,
+        status = ?
+      WHERE id = ?
+    `).run(
+      t.pickupAddress,
+      t.destinationAddress,
+      t.pickupDate,
+      t.pickupTime,
+      t.returnDetails,
+      t.accessibilityNotes,
+      status,
+      req.params.id
+    );
+
+    const updated = db.prepare(
+      "SELECT * FROM trips WHERE id = ?"
+    ).get(req.params.id);
+
+    res.json({ trip: tripResponse(updated) });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+app.use(express.static(path.join(__dirname, "public")));
+
+app.use((error, req, res, next) => {
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid JSON" });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request body is too large" });
+  }
+  console.error("Unexpected server error:", error.message);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`Listening on port ${port}`));
