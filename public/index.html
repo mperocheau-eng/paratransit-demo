@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
   <title>Paratransit Demo Context Store</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,6 +19,7 @@
       color: #17324d;
       background: #f5f8fb;
     }
+
     section {
       background: white;
       border: 1px solid #d9e2ec;
@@ -20,57 +27,118 @@
       padding: 1rem;
       margin: 1rem 0;
     }
-    label { display: block; margin-top: .7rem; font-weight: bold; }
-    input, textarea, select {
+
+    label {
+      display: block;
+      margin-top: 0.7rem;
+      font-weight: bold;
+    }
+
+    input,
+    textarea,
+    select {
       box-sizing: border-box;
       width: 100%;
-      padding: .55rem;
-      margin-top: .25rem;
+      padding: 0.55rem;
+      margin-top: 0.25rem;
     }
+
+    textarea {
+      min-height: 70px;
+    }
+
     button {
-      margin-top: .8rem;
-      padding: .6rem 1rem;
+      margin-top: 0.8rem;
+      padding: 0.6rem 1rem;
       cursor: pointer;
     }
-    .row { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .row button { flex: 1; }
-    .notice { color: #875800; }
-    #message { font-weight: bold; white-space: pre-wrap; }
-    .trip { border-top: 1px solid #ddd; padding: .8rem 0; }
+
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .row button {
+      flex: 1;
+    }
+
+    .notice {
+      color: #875800;
+    }
+
+    #message {
+      font-weight: bold;
+      white-space: pre-wrap;
+    }
+
+    .trip {
+      border-top: 1px solid #ddd;
+      padding: 0.8rem 0;
+      margin-top: 1rem;
+    }
   </style>
 </head>
+
 <body>
   <h1>Paratransit Demo Context Store</h1>
+
   <p class="notice">
     Fictional data only. Saving a request here does not book a trip with STO.
   </p>
 
   <section>
     <h2>Agent access</h2>
+
     <label for="key">Agent API key</label>
-    <input id="key" type="password" autocomplete="off">
-    <button id="saveKey">Use key for this browser session</button>
-    <button id="clearKey">Clear key</button>
+
+    <input
+      id="key"
+      type="password"
+      autocomplete="off"
+    >
+
+    <button id="saveKey">
+      Use key for this browser session
+    </button>
+
+    <button id="clearKey">
+      Clear key
+    </button>
   </section>
 
   <p id="message" role="status"></p>
 
   <section>
     <h2>Find a passenger</h2>
+
     <label for="searchType">Search by</label>
+
     <select id="searchType">
       <option value="passengerId">Passenger ID</option>
       <option value="phone">Phone number</option>
     </select>
+
     <label for="searchValue">Value</label>
-    <input id="searchValue" placeholder="e.g. DEMO-001 or 2025550101">
+
+    <input
+      id="searchValue"
+      placeholder="e.g. DEMO-001 or 2025550101"
+    >
+
     <button id="search">Search</button>
-    <p>Demo IDs: DEMO-001, DEMO-002, DEMO-003</p>
+
+    <p>
+      Demo IDs: DEMO-001, DEMO-002, DEMO-003
+    </p>
   </section>
 
   <section>
     <h2>Passenger details</h2>
-    <p id="customerMode">Create a new passenger, or search for one to edit.</p>
+
+    <p id="customerMode">
+      Create a new passenger, or search for one to edit.
+    </p>
 
     <label for="passengerId">Passenger ID</label>
     <input id="passengerId">
@@ -89,11 +157,18 @@
 
   <section>
     <h2>Ride requests</h2>
-    <div id="trips">Search for a passenger to see their requests.</div>
+
+    <button id="newTrip">New ride request</button>
+
+    <div id="trips">
+      Search for a passenger to see their requests.
+    </div>
   </section>
 
   <section id="tripEditor" hidden>
-    <h2>Edit ride request <span id="tripNumber"></span></h2>
+    <h2>
+      Ride request <span id="tripNumber"></span>
+    </h2>
 
     <label for="pickupAddress">Pickup address</label>
     <input id="pickupAddress">
@@ -114,6 +189,7 @@
     <textarea id="accessibilityNotes"></textarea>
 
     <label for="status">Internal status</label>
+
     <select id="status">
       <option value="new">New</option>
       <option value="in_review">In review</option>
@@ -125,6 +201,7 @@
 
   <script>
     const $ = id => document.getElementById(id);
+
     let currentCustomer = null;
     let currentTrip = null;
 
@@ -136,7 +213,12 @@
 
     async function api(url, options = {}) {
       const key = sessionStorage.getItem("agentKey");
-      if (!key) throw new Error("Enter and save the agent API key first.");
+
+      if (!key) {
+        throw new Error(
+          "Enter and save the agent API key first."
+        );
+      }
 
       const response = await fetch(url, {
         ...options,
@@ -147,16 +229,24 @@
       });
 
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Request failed");
+
+      if (!response.ok) {
+        throw new Error(data.error || "Request failed");
+      }
+
       return data;
     }
 
     function showCustomer(customer, trips) {
       currentCustomer = customer;
+
       $("passengerId").value = customer.passengerId;
       $("name").value = customer.name;
       $("phone").value = customer.phone;
-      $("customerMode").textContent = "Editing passenger #" + customer.id;
+
+      $("customerMode").textContent =
+        "Editing passenger #" + customer.id;
+
       $("tripEditor").hidden = true;
       currentTrip = null;
 
@@ -164,7 +254,8 @@
       container.replaceChildren();
 
       if (!trips.length) {
-        container.textContent = "No ride requests for this passenger.";
+        container.textContent =
+          "No ride requests for this passenger.";
         return;
       }
 
@@ -173,9 +264,13 @@
         item.className = "trip";
 
         const summary = document.createElement("p");
+
         summary.textContent =
-          "#" + trip.id + " | " + trip.pickupDate + " " + trip.pickupTime +
-          " | " + trip.pickupAddress + " → " + trip.destinationAddress +
+          "#" + trip.id +
+          " | " + trip.pickupDate +
+          " " + trip.pickupTime +
+          " | " + trip.pickupAddress +
+          " → " + trip.destinationAddress +
           " | " + trip.status;
 
         const button = document.createElement("button");
@@ -189,28 +284,49 @@
 
     function editTrip(trip) {
       currentTrip = trip;
+
+      $("status").disabled = false;
       $("tripNumber").textContent = "#" + trip.id;
 
       [
-        "pickupAddress", "destinationAddress", "pickupDate", "pickupTime",
-        "returnDetails", "accessibilityNotes", "status"
-      ].forEach(field => { $(field).value = trip[field]; });
+        "pickupAddress",
+        "destinationAddress",
+        "pickupDate",
+        "pickupTime",
+        "returnDetails",
+        "accessibilityNotes",
+        "status"
+      ].forEach(field => {
+        $(field).value = trip[field];
+      });
 
       $("tripEditor").hidden = false;
-      $("tripEditor").scrollIntoView({ behavior: "smooth" });
+
+      $("tripEditor").scrollIntoView({
+        behavior: "smooth"
+      });
+
+      message("Editing ride request #" + trip.id + ".");
     }
 
     async function loadPassenger(id) {
       const data = await api(
-        "/api/customers?passengerId=" + encodeURIComponent(id)
+        "/api/customers?passengerId=" +
+        encodeURIComponent(id)
       );
+
       showCustomer(data.customer, data.trips);
     }
 
     $("saveKey").onclick = () => {
       const key = $("key").value.trim();
-      if (!key) return message("Enter an agent API key.");
+
+      if (!key) {
+        return message("Enter an agent API key.");
+      }
+
       sessionStorage.setItem("agentKey", key);
+
       message("Key saved for this browser session.");
     };
 
@@ -223,10 +339,15 @@
     $("search").onclick = async () => {
       try {
         const value = $("searchValue").value.trim();
-        if (!value) throw new Error("Enter a search value.");
+
+        if (!value) {
+          throw new Error("Enter a search value.");
+        }
 
         const data = await api(
-          "/api/customers?" + $("searchType").value + "=" +
+          "/api/customers?" +
+          $("searchType").value +
+          "=" +
           encodeURIComponent(value)
         );
 
@@ -240,10 +361,23 @@
     $("newCustomer").onclick = () => {
       currentCustomer = null;
       currentTrip = null;
-      ["passengerId", "name", "phone"].forEach(id => { $(id).value = ""; });
-      $("customerMode").textContent = "Creating a new passenger.";
-      $("trips").textContent = "No passenger selected.";
+
+      [
+        "passengerId",
+        "name",
+        "phone"
+      ].forEach(id => {
+        $(id).value = "";
+      });
+
+      $("customerMode").textContent =
+        "Creating a new passenger.";
+
+      $("trips").textContent =
+        "No passenger selected.";
+
       $("tripEditor").hidden = true;
+
       message("");
     };
 
@@ -265,31 +399,101 @@
         });
 
         await loadPassenger(data.customer.passengerId);
+
         message("Passenger saved.");
       } catch (error) {
         message(error.message);
       }
     };
 
+    $("newTrip").onclick = () => {
+      if (!currentCustomer) {
+        return message(
+          "Search for or create a passenger first."
+        );
+      }
+
+      currentTrip = null;
+
+      $("tripNumber").textContent =
+        "for " +
+        currentCustomer.name +
+        " (" +
+        currentCustomer.passengerId +
+        ")";
+
+      [
+        "pickupAddress",
+        "destinationAddress",
+        "pickupDate",
+        "pickupTime",
+        "returnDetails",
+        "accessibilityNotes"
+      ].forEach(field => {
+        $(field).value = "";
+      });
+
+      // New requests always start with the "new" status.
+      $("status").value = "new";
+      $("status").disabled = true;
+
+      $("tripEditor").hidden = false;
+
+      $("tripEditor").scrollIntoView({
+        behavior: "smooth"
+      });
+
+      message("Enter the details for the new ride request.");
+    };
+
     $("saveTrip").onclick = async () => {
       try {
-        if (!currentTrip || !currentCustomer) {
-          throw new Error("Select a ride request first.");
+        if (!currentCustomer) {
+          throw new Error("Select a passenger first.");
         }
 
-        const body = {};
-        [
-          "pickupAddress", "destinationAddress", "pickupDate", "pickupTime",
-          "returnDetails", "accessibilityNotes", "status"
-        ].forEach(field => { body[field] = $(field).value; });
+        const trip = {};
 
-        await api("/api/trips/" + currentTrip.id, {
-          method: "PUT",
-          body: JSON.stringify(body)
+        [
+          "pickupAddress",
+          "destinationAddress",
+          "pickupDate",
+          "pickupTime",
+          "returnDetails",
+          "accessibilityNotes"
+        ].forEach(field => {
+          trip[field] = $(field).value;
         });
 
-        await loadPassenger(currentCustomer.passengerId);
-        message("Ride request saved.");
+        const passengerId = currentCustomer.passengerId;
+        const isEditing = Boolean(currentTrip);
+
+        if (isEditing) {
+          await api("/api/trips/" + currentTrip.id, {
+            method: "PUT",
+            body: JSON.stringify({
+              ...trip,
+              status: $("status").value
+            })
+          });
+        } else {
+          await api("/api/webhooks/trips", {
+            method: "POST",
+            body: JSON.stringify({
+              eventId: "agent-" + crypto.randomUUID(),
+              passengerId,
+              trip
+            })
+          });
+        }
+
+        await loadPassenger(passengerId);
+
+        message(
+          isEditing
+            ? "Ride request updated."
+            : "Ride request created."
+        );
       } catch (error) {
         message(error.message);
       }
