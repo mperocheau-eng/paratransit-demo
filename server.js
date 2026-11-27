@@ -49,15 +49,61 @@ const customerCount = db.prepare(
 ).get().count;
 
 if (customerCount === 0) {
-  const insert = db.prepare(`
+  const insertCustomer = db.prepare(`
     INSERT INTO customers (passenger_id, name, phone)
     VALUES (?, ?, ?)
   `);
 
+  const insertTrip = db.prepare(`
+    INSERT INTO trips (
+      event_id,
+      customer_id,
+      pickup_address,
+      destination_address,
+      pickup_date,
+      pickup_time,
+      return_details,
+      accessibility_notes,
+      status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
   db.transaction(() => {
-    insert.run("DEMO-001", "Alex Tremblay", "2025550101");
-    insert.run("DEMO-002", "Sam Martin", "2025550102");
-    insert.run("DEMO-003", "Camille Roy", "2025550103");
+    const alex = insertCustomer.run(
+      "DEMO-001", "Alex Tremblay", "2025550101"
+    );
+
+    const sam = insertCustomer.run(
+      "DEMO-002", "Sam Martin", "2025550102"
+    );
+
+    insertCustomer.run(
+      "DEMO-003", "Camille Roy", "2025550103"
+    );
+
+    insertTrip.run(
+      "seed-trip-001",
+      alex.lastInsertRowid,
+      "100 Demo Street, Gatineau, QC",
+      "200 Example Avenue, Gatineau, QC",
+      "2027-03-15",
+      "09:30",
+      "Return pickup requested at 11:30",
+      "Demo: wheelchair user",
+      "new"
+    );
+
+    insertTrip.run(
+      "seed-trip-002",
+      sam.lastInsertRowid,
+      "300 Fictional Road, Gatineau, QC",
+      "400 Sample Boulevard, Gatineau, QC",
+      "2027-03-16",
+      "14:00",
+      "",
+      "Demo: passenger travels with a companion",
+      "in_review"
+    );
   })();
 }
 
