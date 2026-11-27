@@ -44,7 +44,7 @@ db.exec(`
   );
 `);
 
-// Create fictional passengers and rides only when the database is empty.
+// Create demo passengers and rides only when the customer table is empty.
 const customerCount = db.prepare(
   "SELECT COUNT(*) AS count FROM customers"
 ).get().count;
@@ -297,13 +297,54 @@ function tripsForCustomer(customerId) {
   `).all(customerId).map(tripResponse);
 }
 
+function sendCustomerAndTrips(res, customer) {
+  if (!customer) {
+    return res.status(404).json({
+      error: "Customer not found"
+    });
+  }
+
+  return res.json({
+    customer: customerResponse(customer),
+    trips: tripsForCustomer(customer.id)
+  });
+}
+
 // Render health check.
 app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
 
-// Agent or bot: look up a passenger by passenger ID OR phone.
-app.get("/api/customers", botOrAgentAuth, (req, res) => {
+// Public GET: find a passenger by phone number.
+//
+// Example:
+// GET /api/users/2025550101
+//
+// No API key required. Fictional demo data only.
+app.get("/api/users/:phone", (req, res) => {
+  try {
+    const normalizedPhone = phone(req.params.phone);
+
+    const customer = db.prepare(
+      "SELECT * FROM customers WHERE phone = ?"
+    ).get(normalizedPhone);
+
+    return sendCustomerAndTrips(res, customer);
+  } catch (error) {
+    return res.status(400).json({
+      error: error.message
+    });
+  }
+});
+
+// Public GET: find a passenger by passenger ID OR phone.
+//
+// Examples:
+// GET /api/customers?passengerId=DEMO-001
+// GET /api/customers?phone=2025550101
+//
+// No API key required. Fictional demo data only.
+app.get("/api/customers", (req, res) => {
   try {
     const {
       passengerId: rawId,
@@ -324,24 +365,15 @@ app.get("/api/customers", botOrAgentAuth, (req, res) => {
           "SELECT * FROM customers WHERE phone = ?"
         ).get(phone(rawPhone));
 
-    if (!customer) {
-      return res.status(404).json({
-        error: "Customer not found"
-      });
-    }
-
-    res.json({
-      customer: customerResponse(customer),
-      trips: tripsForCustomer(customer.id)
-    });
+    return sendCustomerAndTrips(res, customer);
   } catch (error) {
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message
     });
   }
 });
 
-// Agent: create a passenger.
+// Agent: create a passenger. Agent key required.
 app.post("/api/customers", agentAuth, (req, res) => {
   try {
     const customer = customerValues(req.body);
@@ -355,7 +387,7 @@ app.post("/api/customers", agentAuth, (req, res) => {
       customer.phone
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       customer: customerResponse(
         findCustomerById(result.lastInsertRowid)
       )
@@ -370,13 +402,13 @@ app.post("/api/customers", agentAuth, (req, res) => {
       });
     }
 
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message
     });
   }
 });
 
-// Agent: update passenger details.
+// Agent: update passenger details. Agent key required.
 app.put("/api/customers/:id", agentAuth, (req, res) => {
   try {
     if (!findCustomerById(req.params.id)) {
@@ -398,7 +430,7 @@ app.put("/api/customers/:id", agentAuth, (req, res) => {
       req.params.id
     );
 
-    res.json({
+    return res.json({
       customer: customerResponse(
         findCustomerById(req.params.id)
       )
@@ -413,13 +445,15 @@ app.put("/api/customers/:id", agentAuth, (req, res) => {
       });
     }
 
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message
     });
   }
 });
 
-// Infinity or agent: create a ride request for an existing passenger.
+// Infinity or agent: create a ride request.
+// Bot or agent key required.
+//
 // Reusing an eventId returns the original request instead of duplicating it.
 app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
   try {
@@ -481,18 +515,18 @@ app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
       "SELECT * FROM trips WHERE id = ?"
     ).get(result.lastInsertRowid);
 
-    res.status(201).json({
+    return res.status(201).json({
       duplicate: false,
       trip: tripResponse(createdTrip)
     });
   } catch (error) {
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message
     });
   }
 });
 
-// Agent: update ride details and internal status.
+// Agent: update a ride request. Agent key required.
 app.put("/api/trips/:id", agentAuth, (req, res) => {
   try {
     const existing = db.prepare(
@@ -544,11 +578,11 @@ app.put("/api/trips/:id", agentAuth, (req, res) => {
       "SELECT * FROM trips WHERE id = ?"
     ).get(req.params.id);
 
-    res.json({
+    return res.json({
       trip: tripResponse(updated)
     });
   } catch (error) {
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message
     });
   }
@@ -571,7 +605,7 @@ app.use((error, req, res, next) => {
 
   console.error("Unexpected server error:", error.message);
 
-  res.status(500).json({
+  return res.status(500).json({
     error: "Internal server error"
   });
 });
