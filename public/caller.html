@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Paratransit Demo | Caller Profile</title>
+
+  <style>
+    :root {
+      --navy: #002c5b;
+      --teal: #007e83;
+      --teal-dark: #006a6e;
+      --green: #4da95c;
+      --green-dark: #368847;
+      --light-teal: #e7f3f2;
+      --light-green: #eef8ed;
+      --text: #17334a;
+      --muted: #526b75;
+      --border: #ceddde;
+      --background: #f4f7f7;
+      --white: #ffffff;
+      --warning-bg: #fff2bf;
+      --warning-text: #3f3100;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--background);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.45;
+    }
+
+    .demo-banner {
+      padding: 0.45rem 0.75rem;
+      color: var(--warning-text);
+      background: var(--warning-bg);
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    .header {
+      background: var(--white);
+      border-bottom: 4px solid var(--green);
+    }
+
+    .header-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: block;
+      width: 180px;
+      max-width: 45%;
+      height: auto;
+    }
+
+    .header-title {
+      color: var(--navy);
+      text-align: right;
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+
+    .hero {
+      color: var(--white);
+      background: var(--teal);
+    }
+
+    .hero-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1.2rem 1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0.4rem 0 0;
+      color: #eaf9f6;
+      font-size: 0.9rem;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    .card {
+      margin-bottom: 1rem;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      box-shadow: 0 2px 8px rgba(0, 44, 70, 0.06);
+    }
+
+    .card-header {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: #f7fbfa;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1.05rem;
+    }
+
+    .card-body {
+      padding: 1rem;
+    }
+
+    .hint {
+      margin: 0 0 0.8rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    input {
+      flex: 1 1 180px;
+      min-width: 0;
+      min-height: 42px;
+      padding: 0.6rem 0.7rem;
+      border: 1px solid #9eb7b5;
+      border-radius: 4px;
+      color: var(--text);
+      background: var(--white);
+      font: inherit;
+    }
+
+    button,
+    .link-button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--green-dark);
+      border-radius: 22px;
+      color: var(--white);
+      background: var(--green-dark);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    button:hover,
+    .link-button:hover {
+      border-color: var(--teal-dark);
+      background: var(--teal-dark);
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    input:focus,
+    button:focus-visible,
+    .link-button:focus-visible {
+      outline: 3px solid #83d2c3;
+      outline-offset: 2px;
+    }
+
+    .secondary {
+      color: var(--teal-dark);
+      background: var(--white);
+      border-color: var(--teal);
+    }
+
+    .secondary:hover {
+      color: var(--teal-dark);
+      background: var(--light-teal);
+    }
+
+    #message {
+      min-height: 1.3rem;
+      margin: 0.75rem 0 0;
+      color: var(--teal-dark);
+      font-size: 0.9rem;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    #message:empty {
+      display: none;
+    }
+
+    .profile-grid,
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem 1rem;
+      margin: 0;
+    }
+
+    .detail {
+      min-width: 0;
+    }
+
+    .detail.full {
+      grid-column: 1 / -1;
+    }
+
+    dt {
+      margin-bottom: 0.2rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    dd {
+      margin: 0;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .trip {
+      margin-top: 0.85rem;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: 5px;
+      background: #fbfefd;
+    }
+
+    .trip:first-child {
+      margin-top: 0;
+    }
+
+    .trip-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .trip-heading h3 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1rem;
+    }
+
+    .status {
+      padding: 0.25rem 0.6rem;
+      border-radius: 14px;
+      color: #245d32;
+      background: var(--light-green);
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-note {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 400px) {
+      .profile-grid,
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .detail.full {
+        grid-column: auto;
+      }
+
+      .header-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .logo {
+        max-width: 100%;
+      }
+
+      .header-title {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-banner">
+    DEMONSTRATION ONLY — Not an official STO website
+  </div>
+
+  <header class="header">
+    <div class="header-inner">
+      <img
+        class="logo"
+        src="https://www.sto.ca/site/assets/files/1042/sto_logo_long_h.svg"
+        alt="STO — Société de transport de l’Outaouais"
+      >
+
+      <div class="header-title">
+        Paratransit Demo<br>
+        Caller profile
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Caller profile</h1>
+      <p>View the passenger and their active ride requests.</p>
+    </div>
+  </div>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2>Find a caller</h2>
+      </div>
+
+      <div class="card-body">
+        <p class="hint">
+          The phone number can be supplied in the page URL or entered below.
+        </p>
+
+        <form id="searchForm">
+          <label for="phone">Phone number</label>
+
+          <div class="search-row">
+            <input
+              id="phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="off"
+              placeholder="e.g. 15142933641"
+            >
+
+            <button id="searchButton" type="submit">
+              Find caller
+            </button>
+
+            <button
+              id="refreshButton"
+              type="button"
+              class="secondary"
+            >
+              Refresh
+            </button>
+          </div>
+        </form>
+
+        <p id="message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="profileCard" class="card" hidden>
+      <div class="card-header">
+        <h2>Passenger profile</h2>
+      </div>
+
+      <div class="card-body">
+        <dl class="profile-grid">
+          <div class="detail">
+            <dt>Name</dt>
+            <dd id="customerName"></dd>
+          </div>
+
+          <div class="detail">
+            <dt>Passenger ID</dt>
+            <dd id="customerId"></dd>
+          </div>
+
+          <div class="detail">
+            <dt>Phone</dt>
+            <dd id="customerPhone"></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="tripsCard" class="card" hidden>
+      <div class="card-header">
+        <h2>Active ride requests</h2>
+      </div>
+
+      <div class="card-body">
+        <p class="hint">
+          Requests marked “New” or “In review,” including past-dated
+          requests that have not been closed.
+        </p>
+
+        <div id="trips"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-body">
+        <div class="actions">
+          <a
+            class="link-button secondary"
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open agent portal
+          </a>
+        </div>
+
+        <p class="footer-note">
+          Read-only demo. Saving a request in the agent portal does not
+          book or confirm a trip with STO. Not affiliated with or operated
+          by STO.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const $ = id => document.getElementById(id);
+
+    let selectedPhone = "";
+    let requestVersion = 0;
+
+    function setMessage(value) {
+      $("message").textContent = value;
+    }
+
+    function normalizePhone(value) {
+      const raw = value.trim();
+
+      if (!/^[+\d\s().-]+$/.test(raw)) {
+        throw new Error(
+          "Enter a phone number using digits, spaces, +, parentheses, dots, or dashes."
+        );
+      }
+
+      const digits = raw.replace(/\D/g, "");
+
+      if (digits.length < 7 || digits.length > 15) {
+        throw new Error("Phone number must contain 7–15 digits.");
+      }
+
+      return digits;
+    }
+
+    function clearResults() {
+      $("profileCard").hidden = true;
+      $("tripsCard").hidden = true;
+      $("trips").replaceChildren();
+    }
+
+    function addDetail(container, label, value, fullWidth = false) {
+      const wrapper = document.createElement("div");
+      wrapper.className = fullWidth ? "detail full" : "detail";
+
+      const term = document.createElement("dt");
+      term.textContent = label;
+
+      const description = document.createElement("dd");
+      description.textContent = value || "Not provided";
+
+      wrapper.append(term, description);
+      container.append(wrapper);
+    }
+
+    function statusLabel(status) {
+      if (status === "new") return "New";
+      if (status === "in_review") return "In review";
+      return status;
+    }
+
+    function showProfile(customer) {
+      $("customerName").textContent = customer.name || "Not provided";
+      $("customerId").textContent = customer.passengerId || "Not provided";
+      $("customerPhone").textContent = customer.phone || "Not provided";
+
+      $("profileCard").hidden = false;
+    }
+
+    function showTrips(trips) {
+      const container = $("trips");
+      container.replaceChildren();
+
+      const activeTrips = trips
+        .filter(trip => (
+          trip.status === "new" ||
+          trip.status === "in_review"
+        ))
+        .sort((a, b) => {
+          const aDateTime = `${a.pickupDate} ${a.pickupTime}`;
+          const bDateTime = `${b.pickupDate} ${b.pickupTime}`;
+          return aDateTime.localeCompare(bDateTime);
+        });
+
+      if (activeTrips.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No active ride requests found.";
+        container.append(empty);
+      } else {
+        activeTrips.forEach(trip => {
+          const article = document.createElement("article");
+          article.className = "trip";
+
+          const heading = document.createElement("div");
+          heading.className = "trip-heading";
+
+          const title = document.createElement("h3");
+          title.textContent = "Request #" + trip.id;
+
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = statusLabel(trip.status);
+
+          heading.append(title, status);
+
+          const details = document.createElement("dl");
+          details.className = "details-grid";
+
+          addDetail(details, "Pickup date", trip.pickupDate);
+          addDetail(details, "Pickup time", trip.pickupTime);
+          addDetail(details, "Pickup address", trip.pickupAddress, true);
+          addDetail(details, "Destination", trip.destinationAddress, true);
+          addDetail(details, "Return details", trip.returnDetails, true);
+          addDetail(
+            details,
+            "Accessibility notes",
+            trip.accessibilityNotes,
+            true
+          );
+
+          article.append(heading, details);
+          container.append(article);
+        });
+      }
+
+      $("tripsCard").hidden = false;
+    }
+
+    async function loadCaller(rawPhone, automatic = false) {
+      let phone;
+
+      try {
+        phone = normalizePhone(rawPhone);
+      } catch (error) {
+        requestVersion++;
+        selectedPhone = "";
+        clearResults();
+        setMessage(error.message);
+        return;
+      }
+
+      selectedPhone = phone;
+      $("phone").value = phone;
+
+      const version = ++requestVersion;
+
+      if (!automatic) {
+        clearResults();
+        setMessage("Looking up caller...");
+      }
+
+      $("searchButton").disabled = true;
+      $("refreshButton").disabled = true;
+
+      try {
+        const response = await fetch(
+          "/api/users/" + encodeURIComponent(phone),
+          { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        if (version !== requestVersion) return;
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? "No passenger found for this phone number."
+              : (data.error || "Unable to retrieve the caller profile.")
+          );
+        }
+
+        showProfile(data.customer);
+        showTrips(Array.isArray(data.trips) ? data.trips : []);
+
+        const updated = new Date().toLocaleTimeString();
+        setMessage("Profile loaded. Last refreshed at " + updated + ".");
+      } catch (error) {
+        if (version !== requestVersion) return;
+
+        if (!automatic) {
+          clearResults();
+        }
+
+        setMessage(
+          automatic
+            ? "Refresh failed. Previously loaded information may be out of date."
+            : error.message || "Unable to retrieve the caller profile."
+        );
+      } finally {
+        if (version === requestVersion) {
+          $("searchButton").disabled = false;
+          $("refreshButton").disabled = false;
+        }
+      }
+    }
+
+    $("searchForm").addEventListener("submit", event => {
+      event.preventDefault();
+      loadCaller($("phone").value);
+    });
+
+    $("refreshButton").addEventListener("click", () => {
+      loadCaller($("phone").value);
+    });
+
+    // Read the caller's number from ?phone=... when the widget opens.
+    const urlPhone = new URLSearchParams(window.location.search).get("phone");
+
+    if (urlPhone) {
+      $("phone").value = urlPhone;
+      loadCaller(urlPhone);
+    } else {
+      setMessage("Enter a phone number to find a caller.");
+    }
+
+    // Refresh the selected caller every 30 seconds while the page is visible.
+    window.setInterval(() => {
+      if (selectedPhone && !document.hidden) {
+        loadCaller(selectedPhone, true);
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
