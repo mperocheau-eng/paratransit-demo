@@ -44,7 +44,7 @@ db.exec(`
   );
 `);
 
-// Create demo passengers and rides only when the customer table is empty.
+// Create fictional passengers and rides when the customer table is empty.
 const customerCount = db.prepare(
   "SELECT COUNT(*) AS count FROM customers"
 ).get().count;
@@ -73,7 +73,7 @@ if (customerCount === 0) {
     const alex = insertCustomer.run(
       "DEMO-001",
       "Alex Tremblay",
-      "2025550101"
+      "15142933641"
     );
 
     const sam = insertCustomer.run(
@@ -114,6 +114,36 @@ if (customerCount === 0) {
   })();
 
   console.log("Created three demo passengers and two sample rides.");
+}
+
+// Update an existing DEMO-001 record only if it still has the original
+// sample number. This does not overwrite a number changed by an agent.
+const existingDemoOne = db.prepare(`
+  SELECT id, phone
+  FROM customers
+  WHERE passenger_id = ?
+`).get("DEMO-001");
+
+if (existingDemoOne && existingDemoOne.phone === "2025550101") {
+  const numberInUse = db.prepare(`
+    SELECT id
+    FROM customers
+    WHERE phone = ? AND id != ?
+  `).get("15142933641", existingDemoOne.id);
+
+  if (numberInUse) {
+    console.warn(
+      "Could not update DEMO-001: the requested phone number is already in use."
+    );
+  } else {
+    db.prepare(`
+      UPDATE customers
+      SET phone = ?
+      WHERE id = ?
+    `).run("15142933641", existingDemoOne.id);
+
+    console.log("Updated the original DEMO-001 phone number.");
+  }
 }
 
 app.disable("x-powered-by");
@@ -210,31 +240,14 @@ function customerValues(data) {
 
 function tripValues(data) {
   const result = {
-    pickupAddress: text(
-      data.pickupAddress,
-      "pickupAddress"
-    ),
+    pickupAddress: text(data.pickupAddress, "pickupAddress"),
     destinationAddress: text(
       data.destinationAddress,
       "destinationAddress"
     ),
-    pickupDate: text(
-      data.pickupDate,
-      "pickupDate",
-      true,
-      10
-    ),
-    pickupTime: text(
-      data.pickupTime,
-      "pickupTime",
-      true,
-      5
-    ),
-    returnDetails: text(
-      data.returnDetails,
-      "returnDetails",
-      false
-    ),
+    pickupDate: text(data.pickupDate, "pickupDate", true, 10),
+    pickupTime: text(data.pickupTime, "pickupTime", true, 5),
+    returnDetails: text(data.returnDetails, "returnDetails", false),
     accessibilityNotes: text(
       data.accessibilityNotes,
       "accessibilityNotes",
@@ -316,11 +329,7 @@ app.get("/health", (req, res) => {
 });
 
 // Public GET: find a passenger by phone number.
-//
-// Example:
-// GET /api/users/2025550101
-//
-// No API key required. Fictional demo data only.
+// Example: GET /api/users/15142933641
 app.get("/api/users/:phone", (req, res) => {
   try {
     const normalizedPhone = phone(req.params.phone);
@@ -338,12 +347,6 @@ app.get("/api/users/:phone", (req, res) => {
 });
 
 // Public GET: find a passenger by passenger ID OR phone.
-//
-// Examples:
-// GET /api/customers?passengerId=DEMO-001
-// GET /api/customers?phone=2025550101
-//
-// No API key required. Fictional demo data only.
 app.get("/api/customers", (req, res) => {
   try {
     const {
@@ -373,7 +376,7 @@ app.get("/api/customers", (req, res) => {
   }
 });
 
-// Agent: create a passenger. Agent key required.
+// Agent: create a passenger.
 app.post("/api/customers", agentAuth, (req, res) => {
   try {
     const customer = customerValues(req.body);
@@ -408,7 +411,7 @@ app.post("/api/customers", agentAuth, (req, res) => {
   }
 });
 
-// Agent: update passenger details. Agent key required.
+// Agent: update passenger details.
 app.put("/api/customers/:id", agentAuth, (req, res) => {
   try {
     if (!findCustomerById(req.params.id)) {
@@ -452,9 +455,7 @@ app.put("/api/customers/:id", agentAuth, (req, res) => {
 });
 
 // Infinity or agent: create a ride request.
-// Bot or agent key required.
-//
-// Reusing an eventId returns the original request instead of duplicating it.
+// Reusing an eventId returns the existing request.
 app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
   try {
     const eventId = text(
@@ -526,7 +527,7 @@ app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
   }
 });
 
-// Agent: update a ride request. Agent key required.
+// Agent: update a ride request.
 app.put("/api/trips/:id", agentAuth, (req, res) => {
   try {
     const existing = db.prepare(
@@ -540,12 +541,7 @@ app.put("/api/trips/:id", agentAuth, (req, res) => {
     }
 
     const trip = tripValues(req.body);
-    const status = text(
-      req.body.status,
-      "status",
-      true,
-      20
-    );
+    const status = text(req.body.status, "status", true, 20);
 
     if (!["new", "in_review", "closed"].includes(status)) {
       throw new Error(
