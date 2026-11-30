@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>Paratransit Demo | Agent Portal</title>
+  <title>Démo de transport adapté | Portail agent</title>
 
   <style>
     :root {
@@ -20,12 +19,9 @@
       --border: #ceddde;
       --background: #f4f7f7;
       --white: #ffffff;
-      --radius: 8px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -36,11 +32,11 @@
     }
 
     .demo-banner {
-      padding: 0.55rem 1rem;
+      padding: .55rem 1rem;
       text-align: center;
       color: #3f3100;
       background: #fff2bf;
-      font-size: 0.9rem;
+      font-size: .9rem;
       font-weight: bold;
     }
 
@@ -85,15 +81,15 @@
 
     .brand-subtitle {
       display: block;
-      margin-top: 0.2rem;
+      margin-top: .2rem;
       color: var(--teal);
-      font-size: 0.85rem;
+      font-size: .85rem;
       font-weight: normal;
     }
 
     .header-label {
       color: var(--navy);
-      font-size: 0.9rem;
+      font-size: .9rem;
       font-weight: bold;
       text-align: right;
     }
@@ -111,9 +107,9 @@
     }
 
     .breadcrumb {
-      margin: 0 0 0.8rem;
+      margin: 0 0 .8rem;
       color: #def5f1;
-      font-size: 0.9rem;
+      font-size: .9rem;
     }
 
     h1 {
@@ -124,7 +120,7 @@
 
     .hero-description {
       max-width: 720px;
-      margin: 0.85rem 0 0;
+      margin: .85rem 0 0;
       color: #eefaf8;
       font-size: 1.05rem;
     }
@@ -145,7 +141,7 @@
 
     .notice strong {
       display: block;
-      margin-bottom: 0.2rem;
+      margin-bottom: .2rem;
     }
 
     .page-grid {
@@ -164,9 +160,9 @@
     .card {
       overflow: hidden;
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 8px;
       background: var(--white);
-      box-shadow: 0 2px 8px rgba(0, 44, 70, 0.06);
+      box-shadow: 0 2px 8px rgba(0, 44, 70, .06);
     }
 
     .card-header {
@@ -181,35 +177,27 @@
       font-size: 1.2rem;
     }
 
-    .card-body {
-      padding: 1.25rem;
-    }
-
-    .card-body > :first-child {
-      margin-top: 0;
-    }
+    .card-body { padding: 1.25rem; }
+    .card-body > :first-child { margin-top: 0; }
 
     .hint {
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: .92rem;
     }
 
     label {
       display: block;
-      margin-top: 0.9rem;
-      margin-bottom: 0.3rem;
+      margin: .9rem 0 .3rem;
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: .95rem;
       font-weight: bold;
     }
 
-    input,
-    textarea,
-    select {
+    input, textarea, select {
       display: block;
       width: 100%;
       min-height: 44px;
-      padding: 0.65rem 0.75rem;
+      padding: .65rem .75rem;
       border: 1px solid #9eb7b5;
       border-radius: 4px;
       background: var(--white);
@@ -222,10 +210,7 @@
       resize: vertical;
     }
 
-    input:focus,
-    textarea:focus,
-    select:focus,
-    button:focus-visible {
+    input:focus, textarea:focus, select:focus, button:focus-visible {
       outline: 3px solid #83d2c3;
       outline-offset: 2px;
     }
@@ -239,7 +224,7 @@
       display: inline-block;
       min-height: 44px;
       margin-top: 1rem;
-      padding: 0.65rem 1.1rem;
+      padding: .65rem 1.1rem;
       border: 1px solid var(--green-dark);
       border-radius: 24px;
       color: var(--white);
@@ -260,19 +245,15 @@
       border-color: var(--teal);
     }
 
-    button.secondary:hover {
-      background: var(--light-teal);
-    }
+    button.secondary:hover { background: var(--light-teal); }
 
     .button-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.65rem;
+      gap: .65rem;
     }
 
-    .button-row button {
-      flex: 1 1 auto;
-    }
+    .button-row button { flex: 1 1 auto; }
 
     #message {
       min-height: 1.5rem;
@@ -282,17 +263,15 @@
       white-space: pre-wrap;
     }
 
-    #message:empty {
-      display: none;
-    }
+    #message:empty { display: none; }
 
     .demo-ids {
       margin: 1rem 0 0;
-      padding: 0.8rem;
+      padding: .8rem;
       border-radius: 4px;
       color: var(--navy);
       background: var(--light-teal);
-      font-size: 0.9rem;
+      font-size: .9rem;
     }
 
     .trip {
@@ -309,16 +288,14 @@
       overflow-wrap: anywhere;
     }
 
-    .trip button {
-      margin-top: 0.75rem;
-    }
+    .trip button { margin-top: .75rem; }
 
     footer {
       margin-top: 2rem;
       padding: 1.5rem;
       color: #e0f5f0;
       background: var(--teal-dark);
-      font-size: 0.9rem;
+      font-size: .9rem;
     }
 
     .footer-inner {
@@ -326,39 +303,28 @@
       margin: 0 auto;
     }
 
-    [hidden] {
-      display: none !important;
-    }
+    [hidden] { display: none !important; }
 
     @media (max-width: 760px) {
-      .page-grid {
-        grid-template-columns: 1fr;
-      }
+      .page-grid { grid-template-columns: 1fr; }
 
       .header-inner {
         align-items: flex-start;
         flex-direction: column;
       }
 
-      .header-label {
-        text-align: left;
-      }
-
-      main {
-        padding: 1rem;
-      }
+      .header-label { text-align: left; }
+      main { padding: 1rem; }
     }
 
     @media (max-width: 520px) {
       .brand {
         align-items: flex-start;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: .75rem;
       }
 
-      .sto-logo {
-        width: 200px;
-      }
+      .sto-logo { width: 200px; }
 
       .brand-title {
         padding-left: 0;
@@ -370,7 +336,7 @@
 
 <body>
   <div class="demo-banner">
-    DEMONSTRATION ONLY — Not an official STO website
+    DÉMONSTRATION SEULEMENT — Ce site n’est pas un site officiel de la STO
   </div>
 
   <header class="site-header">
@@ -383,37 +349,33 @@
         >
 
         <p class="brand-title">
-          Paratransit Demo
-          <span class="brand-subtitle">Agent portal</span>
+          Démo de transport adapté
+          <span class="brand-subtitle">Portail de l’agent</span>
         </p>
       </div>
 
       <div class="header-label">
-        Passenger profiles and ride requests
+        Profils des usagers et demandes de déplacement
       </div>
     </div>
   </header>
 
   <div class="hero">
     <div class="hero-inner">
-      <p class="breadcrumb">
-        Demo portal &nbsp;›&nbsp; Paratransit
-      </p>
-
-      <h1>Book or change a trip</h1>
-
+      <p class="breadcrumb">Portail de démonstration &nbsp;›&nbsp; Transport adapté</p>
+      <h1>Réserver ou modifier un déplacement</h1>
       <p class="hero-description">
-        Find a passenger, review their ride requests, or create a new
-        request for the demonstration.
+        Recherchez un usager, consultez ses demandes de déplacement ou
+        créez une nouvelle demande pour la démonstration.
       </p>
     </div>
   </div>
 
   <main>
     <div class="notice">
-      <strong>⚠️ Fictional data only</strong>
-      Saving a request in this demo does not book or confirm a trip
-      with STO.
+      <strong>⚠️ Données fictives seulement</strong>
+      L’enregistrement d’une demande dans cette démo ne réserve ni ne
+      confirme un déplacement auprès de la STO.
     </div>
 
     <p id="message" role="status" aria-live="polite"></p>
@@ -421,83 +383,64 @@
     <div class="page-grid">
       <div class="column">
         <section class="card">
-          <div class="card-header">
-            <h2>Agent access</h2>
-          </div>
-
+          <div class="card-header"><h2>Accès de l’agent</h2></div>
           <div class="card-body">
             <p class="hint">
-              Enter your agent key to create or update demo records.
+              Entrez votre clé d’agent pour créer ou modifier des données de démonstration.
             </p>
 
-            <label for="key">Agent API key</label>
+            <label for="key">Clé d’agent</label>
             <input id="key" type="password" autocomplete="off">
 
             <div class="button-row">
-              <button id="saveKey">Use key for this session</button>
-              <button id="clearKey" class="secondary">Clear key</button>
+              <button id="saveKey">Utiliser la clé pour cette session</button>
+              <button id="clearKey" class="secondary">Effacer la clé</button>
             </div>
           </div>
         </section>
 
         <section class="card">
-          <div class="card-header">
-            <h2>Find a passenger</h2>
-          </div>
-
+          <div class="card-header"><h2>Rechercher un usager</h2></div>
           <div class="card-body">
-            <p class="hint">
-              Search by passenger ID or phone number.
-            </p>
+            <p class="hint">Recherchez par numéro d’usager ou numéro de téléphone.</p>
 
-            <label for="searchType">Search by</label>
+            <label for="searchType">Rechercher par</label>
             <select id="searchType">
-              <option value="passengerId">Passenger ID</option>
-              <option value="phone">Phone number</option>
+              <option value="passengerId">Numéro d’usager</option>
+              <option value="phone">Numéro de téléphone</option>
             </select>
 
-            <label for="searchValue">Search value</label>
-            <input
-              id="searchValue"
-              placeholder="e.g. DEMO-001 or 2025550101"
-            >
+            <label for="searchValue">Valeur de recherche</label>
+            <input id="searchValue" placeholder="Ex. : DEMO-001 ou 2025550101">
 
-            <button id="search">Search</button>
+            <button id="search">Rechercher</button>
 
             <p class="demo-ids">
-              <strong>Demo passenger IDs:</strong><br>
+              <strong>Numéros d’usager de démonstration :</strong><br>
               DEMO-001, DEMO-002, DEMO-003
             </p>
           </div>
         </section>
 
         <section class="card">
-          <div class="card-header">
-            <h2>Passenger details</h2>
-          </div>
-
+          <div class="card-header"><h2>Renseignements sur l’usager</h2></div>
           <div class="card-body">
             <p id="customerMode" class="hint">
-              Create a new passenger, or search for one to edit.
+              Créez un nouvel usager ou recherchez-en un pour modifier ses renseignements.
             </p>
 
-            <label for="passengerId">Passenger ID</label>
+            <label for="passengerId">Numéro d’usager</label>
             <input id="passengerId">
 
-            <label for="name">Name</label>
+            <label for="name">Nom</label>
             <input id="name">
 
-            <label for="phone">Phone number</label>
+            <label for="phone">Numéro de téléphone</label>
             <input id="phone" type="tel">
 
             <div class="button-row">
-              <button id="newCustomer" class="secondary">
-                New passenger
-              </button>
-
-              <button id="saveCustomer">
-                Save passenger
-              </button>
+              <button id="newCustomer" class="secondary">Nouvel usager</button>
+              <button id="saveCustomer">Enregistrer l’usager</button>
             </div>
           </div>
         </section>
@@ -505,59 +448,54 @@
 
       <div class="column">
         <section class="card">
-          <div class="card-header">
-            <h2>Ride requests</h2>
-          </div>
-
+          <div class="card-header"><h2>Demandes de déplacement</h2></div>
           <div class="card-body">
             <p class="hint">
-              Select a passenger to view or create a request.
+              Sélectionnez un usager pour consulter ses demandes ou en créer une.
             </p>
 
-            <button id="newTrip">New ride request</button>
+            <button id="newTrip">Nouvelle demande</button>
 
             <div id="trips" class="hint">
-              Search for a passenger to see their requests.
+              Recherchez un usager pour consulter ses demandes.
             </div>
           </div>
         </section>
 
         <section id="tripEditor" class="card" hidden>
           <div class="card-header">
-            <h2>Ride request <span id="tripNumber"></span></h2>
+            <h2>Demande de déplacement <span id="tripNumber"></span></h2>
           </div>
 
           <div class="card-body">
-            <p class="hint">
-              Enter the requested trip details below.
-            </p>
+            <p class="hint">Saisissez les renseignements du déplacement demandé.</p>
 
-            <label for="pickupAddress">Pickup address</label>
+            <label for="pickupAddress">Adresse de prise en charge</label>
             <input id="pickupAddress">
 
-            <label for="destinationAddress">Destination address</label>
+            <label for="destinationAddress">Adresse de destination</label>
             <input id="destinationAddress">
 
-            <label for="pickupDate">Pickup date</label>
+            <label for="pickupDate">Date de prise en charge</label>
             <input id="pickupDate" type="date">
 
-            <label for="pickupTime">Pickup time</label>
+            <label for="pickupTime">Heure de prise en charge</label>
             <input id="pickupTime" type="time">
 
-            <label for="returnDetails">Return details</label>
+            <label for="returnDetails">Renseignements sur le retour</label>
             <textarea id="returnDetails"></textarea>
 
-            <label for="accessibilityNotes">Accessibility notes</label>
+            <label for="accessibilityNotes">Notes sur l’accessibilité</label>
             <textarea id="accessibilityNotes"></textarea>
 
-            <label for="status">Internal status</label>
+            <label for="status">Statut interne</label>
             <select id="status">
-              <option value="new">New</option>
-              <option value="in_review">In review</option>
-              <option value="closed">Closed</option>
+              <option value="new">Nouvelle</option>
+              <option value="in_review">En cours d’examen</option>
+              <option value="closed">Fermée</option>
             </select>
 
-            <button id="saveTrip">Save ride request</button>
+            <button id="saveTrip">Enregistrer la demande</button>
           </div>
         </section>
       </div>
@@ -566,8 +504,8 @@
 
   <footer>
     <div class="footer-inner">
-      Paratransit demo portal · Fictional data only · Not affiliated
-      with or operated by STO
+      Portail de démonstration du transport adapté · Données fictives seulement ·
+      Non affilié à la STO et non exploité par celle-ci
     </div>
   </footer>
 
@@ -587,7 +525,7 @@
       const key = sessionStorage.getItem("agentKey");
 
       if (!key) {
-        throw new Error("Enter and save the agent API key first.");
+        throw new Error("Entrez et enregistrez d’abord une clé d’agent.");
       }
 
       const response = await fetch(url, {
@@ -601,10 +539,20 @@
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Request failed");
+        throw new Error(data.error || "La requête a échoué.");
       }
 
       return data;
+    }
+
+    function displayStatus(status) {
+      const labels = {
+        new: "Nouvelle",
+        in_review: "En cours d’examen",
+        closed: "Fermée"
+      };
+
+      return labels[status] || status;
     }
 
     function showCustomer(customer, trips) {
@@ -613,9 +561,8 @@
       $("passengerId").value = customer.passengerId;
       $("name").value = customer.name;
       $("phone").value = customer.phone;
-
       $("customerMode").textContent =
-        "Editing passenger #" + customer.id;
+        "Modification de l’usager no " + customer.id;
 
       $("tripEditor").hidden = true;
       currentTrip = null;
@@ -624,7 +571,8 @@
       container.replaceChildren();
 
       if (!trips.length) {
-        container.textContent = "No ride requests for this passenger.";
+        container.textContent =
+          "Aucune demande de déplacement pour cet usager.";
         return;
       }
 
@@ -633,17 +581,16 @@
         item.className = "trip";
 
         const summary = document.createElement("p");
-
         summary.textContent =
-          "#" + trip.id +
+          "No " + trip.id +
           " | " + trip.pickupDate +
-          " " + trip.pickupTime +
+          " à " + trip.pickupTime +
           " | " + trip.pickupAddress +
           " → " + trip.destinationAddress +
-          " | " + trip.status;
+          " | " + displayStatus(trip.status);
 
         const button = document.createElement("button");
-        button.textContent = "View / edit";
+        button.textContent = "Consulter / modifier";
         button.className = "secondary";
         button.onclick = () => editTrip(trip);
 
@@ -654,9 +601,8 @@
 
     function editTrip(trip) {
       currentTrip = trip;
-
       $("status").disabled = false;
-      $("tripNumber").textContent = "#" + trip.id;
+      $("tripNumber").textContent = "no " + trip.id;
 
       [
         "pickupAddress",
@@ -664,16 +610,16 @@
         "pickupDate",
         "pickupTime",
         "returnDetails",
-        "accessibilityNotes",
-        "status"
+        "accessibilityNotes"
       ].forEach(field => {
         $(field).value = trip[field];
       });
 
+      $("status").value = trip.status;
       $("tripEditor").hidden = false;
       $("tripEditor").scrollIntoView({ behavior: "smooth" });
 
-      message("Editing ride request #" + trip.id + ".");
+      message("Modification de la demande no " + trip.id + ".");
     }
 
     async function loadPassenger(id) {
@@ -687,12 +633,10 @@
     $("saveKey").onclick = () => {
       const key = $("key").value.trim();
 
-      if (!key) {
-        return message("Enter an agent API key.");
-      }
+      if (!key) return message("Entrez une clé d’agent.");
 
       sessionStorage.setItem("agentKey", key);
-      message("Key saved for this browser session.");
+      message("Clé enregistrée pour cette session.");
     };
 
     $("clearKey").onclick = () => {
@@ -705,9 +649,7 @@
       try {
         const value = $("searchValue").value.trim();
 
-        if (!value) {
-          throw new Error("Enter a search value.");
-        }
+        if (!value) throw new Error("Entrez une valeur de recherche.");
 
         const data = await api(
           "/api/customers?" +
@@ -717,7 +659,7 @@
         );
 
         showCustomer(data.customer, data.trips);
-        message("Passenger found.");
+        message("Usager trouvé.");
       } catch (error) {
         message(error.message);
       }
@@ -731,10 +673,9 @@
         $(id).value = "";
       });
 
-      $("customerMode").textContent = "Creating a new passenger.";
-      $("trips").textContent = "No passenger selected.";
+      $("customerMode").textContent = "Création d’un nouvel usager.";
+      $("trips").textContent = "Aucun usager sélectionné.";
       $("tripEditor").hidden = true;
-
       message("");
     };
 
@@ -756,7 +697,7 @@
         });
 
         await loadPassenger(data.customer.passengerId);
-        message("Passenger saved.");
+        message("Renseignements de l’usager enregistrés.");
       } catch (error) {
         message(error.message);
       }
@@ -764,17 +705,14 @@
 
     $("newTrip").onclick = () => {
       if (!currentCustomer) {
-        return message("Search for or create a passenger first.");
+        return message("Recherchez ou créez d’abord un usager.");
       }
 
       currentTrip = null;
 
       $("tripNumber").textContent =
-        "for " +
-        currentCustomer.name +
-        " (" +
-        currentCustomer.passengerId +
-        ")";
+        "pour " + currentCustomer.name +
+        " (" + currentCustomer.passengerId + ")";
 
       [
         "pickupAddress",
@@ -789,17 +727,16 @@
 
       $("status").value = "new";
       $("status").disabled = true;
-
       $("tripEditor").hidden = false;
       $("tripEditor").scrollIntoView({ behavior: "smooth" });
 
-      message("Enter the details for the new ride request.");
+      message("Saisissez les renseignements de la nouvelle demande.");
     };
 
     $("saveTrip").onclick = async () => {
       try {
         if (!currentCustomer) {
-          throw new Error("Select a passenger first.");
+          throw new Error("Sélectionnez d’abord un usager.");
         }
 
         const trip = {};
@@ -815,7 +752,7 @@
           trip[field] = $(field).value;
         });
 
-        const passengerId = currentCustomer.passengerId;
+        const id = currentCustomer.passengerId;
         const isEditing = Boolean(currentTrip);
 
         if (isEditing) {
@@ -831,18 +768,18 @@
             method: "POST",
             body: JSON.stringify({
               eventId: "agent-" + crypto.randomUUID(),
-              passengerId,
+              passengerId: id,
               trip
             })
           });
         }
 
-        await loadPassenger(passengerId);
+        await loadPassenger(id);
 
         message(
           isEditing
-            ? "Ride request updated."
-            : "Ride request created."
+            ? "Demande de déplacement modifiée."
+            : "Demande de déplacement créée."
         );
       } catch (error) {
         message(error.message);
