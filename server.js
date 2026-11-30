@@ -42,9 +42,24 @@ db.exec(`
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS conversation_summaries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id TEXT UNIQUE,
+    customer_id INTEGER REFERENCES customers(id),
+    phone TEXT NOT NULL,
+    passenger_id TEXT,
+    intent TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'fr-CA',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
-// Create fictional passengers and rides when the customer table is empty.
+// Create fictional passengers and two sample rides when the database is empty.
 const customerCount = db.prepare(
   "SELECT COUNT(*) AS count FROM customers"
 ).get().count;
@@ -116,8 +131,7 @@ if (customerCount === 0) {
   console.log("Created three demo passengers and two sample rides.");
 }
 
-// Update an existing DEMO-001 record only if it still has the original
-// sample number. This does not overwrite a number changed by an agent.
+// Update the original DEMO-001 number if an older database still has it.
 const existingDemoOne = db.prepare(`
   SELECT id, phone
   FROM customers
@@ -131,23 +145,16 @@ if (existingDemoOne && existingDemoOne.phone === "2025550101") {
     WHERE phone = ? AND id != ?
   `).get("15142933641", existingDemoOne.id);
 
-  if (numberInUse) {
-    console.warn(
-      "Could not update DEMO-001: the requested phone number is already in use."
-    );
-  } else {
+  if (!numberInUse) {
     db.prepare(`
       UPDATE customers
       SET phone = ?
       WHERE id = ?
     `).run("15142933641", existingDemoOne.id);
-
-    console.log("Updated the original DEMO-001 phone number.");
   }
 }
 
 app.disable("x-powered-by");
-
 app.use(express.json({ limit: "64kb" }));
 
 app.use((req, res, next) => {
@@ -182,6 +189,7 @@ function auth(allowedKeys) {
 }
 
 const agentAuth = auth([AGENT_KEY]);
+const botAuth = auth([BOT_KEY]);
 const botOrAgentAuth = auth([BOT_KEY, AGENT_KEY]);
 
 function text(value, field, required = true, max = 500) {
@@ -211,6 +219,14 @@ function text(value, field, required = true, max = 500) {
 }
 
 function passengerId(value) {
+  return text(value, "passengerId", true, 60).toUpperCase();
+}
+
+function optionalPassengerId(value) {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
   return text(value, "passengerId", true, 60).toUpperCase();
 }
 
@@ -302,6 +318,23 @@ function tripResponse(trip) {
   };
 }
 
+function summaryResponse(row) {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    customerId: row.customer_id,
+    phone: row.phone,
+    passengerId: row.passenger_id,
+    intent: row.intent,
+    subject: row.subject,
+    summary: row.summary,
+    outcome: row.outcome,
+    language: row.language,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
 function tripsForCustomer(customerId) {
   return db.prepare(`
     SELECT * FROM trips
@@ -323,13 +356,11 @@ function sendCustomerAndTrips(res, customer) {
   });
 }
 
-// Render health check.
 app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
 
-// Public GET: find a passenger by phone number.
-// Example: GET /api/users/15142933641
+// Public demo lookup by phone. No API key required.
 app.get("/api/users/:phone", (req, res) => {
   try {
     const normalizedPhone = phone(req.params.phone);
@@ -340,13 +371,11 @@ app.get("/api/users/:phone", (req, res) => {
 
     return sendCustomerAndTrips(res, customer);
   } catch (error) {
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
 
-// Public GET: find a passenger by passenger ID OR phone.
+// Public demo lookup by passenger ID or phone. No API key required.
 app.get("/api/customers", (req, res) => {
   try {
     const {
@@ -370,9 +399,7 @@ app.get("/api/customers", (req, res) => {
 
     return sendCustomerAndTrips(res, customer);
   } catch (error) {
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
 
@@ -396,18 +423,13 @@ app.post("/api/customers", agentAuth, (req, res) => {
       )
     });
   } catch (error) {
-    if (
-      error.code &&
-      error.code.startsWith("SQLITE_CONSTRAINT")
-    ) {
+    if (error.code && error.code.startsWith("SQLITE_CONSTRAINT")) {
       return res.status(409).json({
         error: "Passenger ID or phone number already exists"
       });
     }
 
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
 
@@ -415,9 +437,7 @@ app.post("/api/customers", agentAuth, (req, res) => {
 app.put("/api/customers/:id", agentAuth, (req, res) => {
   try {
     if (!findCustomerById(req.params.id)) {
-      return res.status(404).json({
-        error: "Customer not found"
-      });
+      return res.status(404).json({ error: "Customer not found" });
     }
 
     const customer = customerValues(req.body);
@@ -439,31 +459,21 @@ app.put("/api/customers/:id", agentAuth, (req, res) => {
       )
     });
   } catch (error) {
-    if (
-      error.code &&
-      error.code.startsWith("SQLITE_CONSTRAINT")
-    ) {
+    if (error.code && error.code.startsWith("SQLITE_CONSTRAINT")) {
       return res.status(409).json({
         error: "Passenger ID or phone number already exists"
       });
     }
 
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
 
-// Infinity or agent: create a ride request.
-// Reusing an eventId returns the existing request.
+// Infinity/agent bot workflow: create a ride request.
+// Reusing eventId returns the existing request instead of duplicating it.
 app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
   try {
-    const eventId = text(
-      req.body.eventId,
-      "eventId",
-      true,
-      120
-    );
+    const eventId = text(req.body.eventId, "eventId", true, 120);
 
     const existing = db.prepare(
       "SELECT * FROM trips WHERE event_id = ?"
@@ -521,11 +531,251 @@ app.post("/api/webhooks/trips", botOrAgentAuth, (req, res) => {
       trip: tripResponse(createdTrip)
     });
   } catch (error) {
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
+
+// ElevenLabs: save a final conversation intent, subject and summary.
+// BOT_API_KEY is required in the Authorization Bearer header.
+app.post(
+  "/api/webhooks/conversation-summary",
+  botAuth,
+  (req, res) => {
+    try {
+      const intent = text(req.body.intent, "intent", true, 40);
+      const subject = text(req.body.subject, "subject", true, 200);
+      const summary = text(req.body.summary, "summary", true, 4000);
+      const outcome = text(req.body.outcome, "outcome", true, 40);
+      const language = text(
+        req.body.language,
+        "language",
+        true,
+        20
+      );
+
+      const allowedIntents = [
+        "book_ride",
+        "change_ride",
+        "cancel_ride",
+        "trip_information",
+        "other"
+      ];
+
+      const allowedOutcomes = [
+        "request_saved",
+        "caller_needs_agent",
+        "information_provided",
+        "not_completed"
+      ];
+
+      if (!allowedIntents.includes(intent)) {
+        throw new Error(
+          "intent must be one of: " + allowedIntents.join(", ")
+        );
+      }
+
+      if (!allowedOutcomes.includes(outcome)) {
+        throw new Error(
+          "outcome must be one of: " + allowedOutcomes.join(", ")
+        );
+      }
+
+      const conversationId = text(
+        req.body.conversationId,
+        "conversationId",
+        false,
+        160
+      ) || null;
+
+      const suppliedPhone = req.body.phone
+        ? phone(req.body.phone)
+        : null;
+
+      const suppliedPassengerId = optionalPassengerId(
+        req.body.passengerId
+      );
+
+      if (!suppliedPhone && !suppliedPassengerId) {
+        throw new Error(
+          "Provide phone or passengerId so the summary can be associated with a caller"
+        );
+      }
+
+      let customerByPhone = null;
+      let customerByPassengerId = null;
+
+      if (suppliedPhone) {
+        customerByPhone = db.prepare(
+          "SELECT * FROM customers WHERE phone = ?"
+        ).get(suppliedPhone);
+      }
+
+      if (suppliedPassengerId) {
+        customerByPassengerId = db.prepare(
+          "SELECT * FROM customers WHERE passenger_id = ?"
+        ).get(suppliedPassengerId);
+      }
+
+      if (
+        customerByPhone &&
+        customerByPassengerId &&
+        customerByPhone.id !== customerByPassengerId.id
+      ) {
+        throw new Error(
+          "The supplied phone and passengerId belong to different customers"
+        );
+      }
+
+      const customer = customerByPhone || customerByPassengerId || null;
+      const normalizedPhone =
+        suppliedPhone || (customer ? customer.phone : null);
+
+      if (!normalizedPhone) {
+        throw new Error(
+          "A phone number is required when passengerId does not match an existing customer"
+        );
+      }
+
+      const normalizedPassengerId =
+        suppliedPassengerId || (customer ? customer.passenger_id : null);
+
+      const existing = conversationId
+        ? db.prepare(`
+            SELECT * FROM conversation_summaries
+            WHERE conversation_id = ?
+          `).get(conversationId)
+        : null;
+
+      if (existing) {
+        db.prepare(`
+          UPDATE conversation_summaries
+          SET
+            customer_id = ?,
+            phone = ?,
+            passenger_id = ?,
+            intent = ?,
+            subject = ?,
+            summary = ?,
+            outcome = ?,
+            language = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE conversation_id = ?
+        `).run(
+          customer ? customer.id : null,
+          normalizedPhone,
+          normalizedPassengerId,
+          intent,
+          subject,
+          summary,
+          outcome,
+          language,
+          conversationId
+        );
+
+        const updated = db.prepare(`
+          SELECT * FROM conversation_summaries
+          WHERE conversation_id = ?
+        `).get(conversationId);
+
+        return res.json({
+          updated: true,
+          conversationSummary: summaryResponse(updated)
+        });
+      }
+
+      const result = db.prepare(`
+        INSERT INTO conversation_summaries (
+          conversation_id,
+          customer_id,
+          phone,
+          passenger_id,
+          intent,
+          subject,
+          summary,
+          outcome,
+          language
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        conversationId,
+        customer ? customer.id : null,
+        normalizedPhone,
+        normalizedPassengerId,
+        intent,
+        subject,
+        summary,
+        outcome,
+        language
+      );
+
+      const created = db.prepare(`
+        SELECT * FROM conversation_summaries
+        WHERE id = ?
+      `).get(result.lastInsertRowid);
+
+      return res.status(201).json({
+        updated: false,
+        conversationSummary: summaryResponse(created)
+      });
+    } catch (error) {
+      if (error.code && error.code.startsWith("SQLITE_CONSTRAINT")) {
+        return res.status(409).json({
+          error: "A conversation summary with that ID already exists"
+        });
+      }
+
+      return res.status(400).json({ error: error.message });
+    }
+  }
+);
+
+// Retrieve summaries by phone or passenger ID.
+// Requires BOT_API_KEY or AGENT_API_KEY.
+app.get(
+  "/api/conversation-summaries",
+  botOrAgentAuth,
+  (req, res) => {
+    try {
+      const {
+        passengerId: rawId,
+        phone: rawPhone
+      } = req.query;
+
+      if ((!rawId && !rawPhone) || (rawId && rawPhone)) {
+        return res.status(400).json({
+          error: "Provide exactly one query parameter: passengerId or phone"
+        });
+      }
+
+      let rows;
+
+      if (rawId) {
+        const id = passengerId(rawId);
+
+        rows = db.prepare(`
+          SELECT * FROM conversation_summaries
+          WHERE passenger_id = ?
+          ORDER BY id DESC
+          LIMIT 50
+        `).all(id);
+      } else {
+        const normalizedPhone = phone(rawPhone);
+
+        rows = db.prepare(`
+          SELECT * FROM conversation_summaries
+          WHERE phone = ?
+          ORDER BY id DESC
+          LIMIT 50
+        `).all(normalizedPhone);
+      }
+
+      return res.json({
+        conversationSummaries: rows.map(summaryResponse)
+      });
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
+  }
+);
 
 // Agent: update a ride request.
 app.put("/api/trips/:id", agentAuth, (req, res) => {
@@ -535,18 +785,14 @@ app.put("/api/trips/:id", agentAuth, (req, res) => {
     ).get(req.params.id);
 
     if (!existing) {
-      return res.status(404).json({
-        error: "Trip not found"
-      });
+      return res.status(404).json({ error: "Trip not found" });
     }
 
     const trip = tripValues(req.body);
     const status = text(req.body.status, "status", true, 20);
 
     if (!["new", "in_review", "closed"].includes(status)) {
-      throw new Error(
-        "status must be new, in_review, or closed"
-      );
+      throw new Error("status must be new, in_review, or closed");
     }
 
     db.prepare(`
@@ -574,13 +820,9 @@ app.put("/api/trips/:id", agentAuth, (req, res) => {
       "SELECT * FROM trips WHERE id = ?"
     ).get(req.params.id);
 
-    return res.json({
-      trip: tripResponse(updated)
-    });
+    return res.json({ trip: tripResponse(updated) });
   } catch (error) {
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 });
 
@@ -588,9 +830,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.use((error, req, res, next) => {
   if (error.type === "entity.parse.failed") {
-    return res.status(400).json({
-      error: "Invalid JSON"
-    });
+    return res.status(400).json({ error: "Invalid JSON" });
   }
 
   if (error.type === "entity.too.large") {
